@@ -12,13 +12,13 @@ public abstract class AbstractBookEntity : EntityBase
     public string Title { get; set; }
 
     /// <summary>Авторы</summary>
-    public IReadOnlyList<string> Authors { get; protected set; }
+    public IReadOnlyList<string> Authors { get; set; }
 
     /// <summary>Краткое описание книги</summary>
     public string Description { get; set; }
 
     /// <summary>Год издания</summary>
-    public int Year { get; protected set; }
+    public int Year { get; set; }
 
     /// <summary>Статус</summary>
     public BookStatus Status { get; set; }
