@@ -1,0 +1,1 @@
+Для запуска миграция запускать отдельно PracticalWork.Library.Data.PostgreSql.Migrator

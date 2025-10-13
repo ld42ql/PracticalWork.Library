@@ -1,0 +1,89 @@
+﻿using Asp.Versioning;
+using JetBrains.Annotations;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using PracticalWork.Library.Data.PostgreSql;
+using System.Text.Json.Serialization;
+
+namespace PracticalWork.Library.Web;
+
+public class Startup
+{
+    private static string _basePath;
+    private IConfiguration Configuration { get; }
+
+    public Startup(IConfiguration configuration)
+    {
+        Configuration = configuration;
+
+        _basePath = string.IsNullOrWhiteSpace(Configuration["GlobalPrefix"]) ? "" : $"/{Configuration["GlobalPrefix"].Trim('/')}";
+    }
+
+    public void ConfigureServices(IServiceCollection services)
+    {
+        services.AddPostgreSqlStorage(cfg =>
+        {
+            var npgsqlDataSource = new NpgsqlDataSourceBuilder(Configuration["App:DbConnectionString"])
+                .EnableDynamicJson()
+                .Build();
+
+            cfg.UseNpgsql(npgsqlDataSource);
+        });
+
+        services.AddMvc(_ =>
+            {
+
+            })
+            //.AddApi()
+            .AddControllersAsServices()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+                options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+            });
+        services.AddApiVersioning(options =>
+            {
+                options.ReportApiVersions = true;
+                options.AssumeDefaultVersionWhenUnspecified = true;
+                options.DefaultApiVersion = new ApiVersion(1.0);
+                options.ApiVersionReader = new UrlSegmentApiVersionReader();
+            })
+            .AddApiExplorer(options =>
+            {
+                options.GroupNameFormat = "'v'VVV";
+                options.SubstituteApiVersionInUrl = true;
+            });
+
+        services.AddSwaggerGen(c =>
+        {
+            c.UseOneOfForPolymorphism();
+            //c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "PracticalWork.Library.Contracts.xml"));
+            //c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "PracticalWork.LibraryControllers.xml"));
+        });
+    }
+
+    [UsedImplicitly]
+    public void Configure(IApplicationBuilder app, IWebHostEnvironment env, IHostApplicationLifetime lifetime,
+        ILogger logger, IServiceProvider serviceProvider)
+    {
+        app.UsePathBase(new PathString(_basePath));
+
+        app.UseRouting();
+
+        app.UseEndpoints(endpoints =>
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI(options =>
+            {
+                var descriptions = endpoints.DescribeApiVersions();
+                foreach (var description in descriptions)
+                {
+                    var url = $"/swagger/{description.GroupName}/swagger.json";
+                    var name = description.GroupName.ToUpperInvariant();
+                    options.SwaggerEndpoint(url, name);
+                }
+            });
+            endpoints.MapControllers();
+        });
+    }
+}
