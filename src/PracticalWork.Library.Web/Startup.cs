@@ -1,8 +1,12 @@
-﻿using Asp.Versioning;
-using JetBrains.Annotations;
+﻿using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using PracticalWork.Library.Cache.Redis;
+using PracticalWork.Library.Controllers;
+using PracticalWork.Library.Data.Minio;
 using PracticalWork.Library.Data.PostgreSql;
+using PracticalWork.Library.Exceptions;
+using PracticalWork.Library.Web.Configuration;
 using System.Text.Json.Serialization;
 
 namespace PracticalWork.Library.Web;
@@ -30,36 +34,28 @@ public class Startup
             cfg.UseNpgsql(npgsqlDataSource);
         });
 
-        services.AddMvc(_ =>
+        services.AddMvc(opt =>
             {
-
+                opt.Filters.Add<DomainExceptionFilter<AppException>>();
             })
-            //.AddApi()
+            .AddApi()
             .AddControllersAsServices()
             .AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
                 options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
             });
-        services.AddApiVersioning(options =>
-            {
-                options.ReportApiVersions = true;
-                options.AssumeDefaultVersionWhenUnspecified = true;
-                options.DefaultApiVersion = new ApiVersion(1.0);
-                options.ApiVersionReader = new UrlSegmentApiVersionReader();
-            })
-            .AddApiExplorer(options =>
-            {
-                options.GroupNameFormat = "'v'VVV";
-                options.SubstituteApiVersionInUrl = true;
-            });
 
         services.AddSwaggerGen(c =>
         {
             c.UseOneOfForPolymorphism();
-            //c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "PracticalWork.Library.Contracts.xml"));
-            //c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "PracticalWork.LibraryControllers.xml"));
+            c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "PracticalWork.Library.Contracts.xml"));
+            c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "PracticalWork.Library.Controllers.xml"));
         });
+
+        services.AddDomain();
+        services.AddCache(Configuration);
+        services.AddMinioFileStorage(Configuration);
     }
 
     [UsedImplicitly]
