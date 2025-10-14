@@ -1,8 +1,12 @@
 ﻿using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using PracticalWork.Library.Cache.Redis;
 using PracticalWork.Library.Controllers;
+using PracticalWork.Library.Data.Minio;
 using PracticalWork.Library.Data.PostgreSql;
+using PracticalWork.Library.Exceptions;
+using PracticalWork.Library.Web.Configuration;
 using System.Text.Json.Serialization;
 
 namespace PracticalWork.Library.Web;
@@ -30,7 +34,10 @@ public class Startup
             cfg.UseNpgsql(npgsqlDataSource);
         });
 
-        services.AddMvc()
+        services.AddMvc(opt =>
+            {
+                opt.Filters.Add<DomainExceptionFilter<AppException>>();
+            })
             .AddApi()
             .AddControllersAsServices()
             .AddJsonOptions(options =>
@@ -47,6 +54,8 @@ public class Startup
         });
 
         services.AddDomain();
+        services.AddCache(Configuration);
+        services.AddMinioFileStorage(Configuration);
     }
 
     [UsedImplicitly]
